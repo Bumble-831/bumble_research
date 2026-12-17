@@ -113,10 +113,23 @@ function onEdit(e) {
     return
   }
 
-  const values = sheet.getRange(firstRow, 10, rowCount, 1).getValues()
+  const values = sheet.getRange(firstRow, 9, rowCount, 2).getValues()
+  const timeZone = sheet.getParent().getSpreadsheetTimeZone()
 
-  values.forEach(([value], index) => {
-    if (value !== "") {
+  values.forEach(([artDate, devDate], index) => {
+    if (
+      !(artDate instanceof Date) ||
+      !(devDate instanceof Date) ||
+      isNaN(artDate.getTime()) ||
+      isNaN(devDate.getTime())
+    ) {
+      return
+    }
+
+    const artDay = Utilities.formatDate(artDate, timeZone, "yyyy-MM-dd")
+    const devDay = Utilities.formatDate(devDate, timeZone, "yyyy-MM-dd")
+
+    if (devDay >= artDay) {
       sheet.getRange(firstRow + index, 8).setValue("DONE")
     }
   })
