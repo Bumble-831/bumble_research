@@ -92,18 +92,24 @@ function onEdit(e) {
   if (touchesH) {
     const statuses = sheet.getRange(firstRow, 8, rowCount, 1).getValues()
     const now = new Date()
-    const dates = statuses.map(([status]) => [
-      typeof status === "string" && status.trim().toLowerCase() === "not yet"
-        ? ""
-        : now,
-    ])
 
-    sheet
-      .getRange(firstRow, 9, rowCount, 1)
-      .setValues(dates)
-      .setNumberFormat(DATE_FORMAT)
+    statuses.forEach(([status], index) => {
+      if (status === "") {
+        return
+      }
 
-    sheet.getRange(firstRow, 10, rowCount, 1).clearContent()
+      const row = firstRow + index
+      const isNotYet =
+        typeof status === "string" && status.trim().toLowerCase() === "not yet"
+
+      if (isNotYet) {
+        sheet.getRange(row, 9, 1, 2).clearContent()
+      } else {
+        sheet.getRange(row, 9).setValue(now).setNumberFormat(DATE_FORMAT)
+        sheet.getRange(row, 10).clearContent()
+      }
+    })
+
     return
   }
 
