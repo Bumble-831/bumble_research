@@ -72,43 +72,48 @@ function onEdit(e) {
   }
 
   const range = e.range
-  if (
-    range.getColumn() > 8 ||
-    range.getLastColumn() < 8 ||
-    range.getLastRow() < 2
-  ) {
+  const firstRow = Math.max(range.getRow(), 2)
+  const lastRow = range.getLastRow()
+
+  if (firstRow > lastRow) {
+    return
+  }
+
+  const touchesH = range.getColumn() <= 8 && range.getLastColumn() >= 8
+  const touchesJ = range.getColumn() <= 10 && range.getLastColumn() >= 10
+
+  if (!touchesH && !touchesJ) {
     return
   }
 
   const sheet = range.getSheet()
-  const firstRow = Math.max(range.getRow(), 2)
-  const rowCount = range.getLastRow() - firstRow + 1
-  const statuses = sheet.getRange(firstRow, 8, rowCount, 1).getValues()
-  const now = new Date()
+  const rowCount = lastRow - firstRow + 1
 
-  const iRange = sheet.getRange(firstRow, 9, rowCount, 1)
-  const iValues = iRange.getValues()
-  const iFormulas = iRange.getFormulas()
-  let changed = false
+  if (touchesH) {
+    const statuses = sheet.getRange(firstRow, 8, rowCount, 1).getValues()
+    const now = new Date()
+    const dates = statuses.map(([status]) => [
+      typeof status === "string" && status.trim().toLowerCase() === "not yet"
+        ? ""
+        : now,
+    ])
 
-  statuses.forEach(([status], index) => {
-    if (
-      typeof status === "string" &&
-      status.trim().toLowerCase() === "update"
-    ) {
-      iValues[index][0] = now
-      iFormulas[index][0] = ""
-      changed = true
-    }
-  })
+    sheet
+      .getRange(firstRow, 9, rowCount, 1)
+      .setValues(dates)
+      .setNumberFormat(DATE_FORMAT)
 
-  if (!changed) {
+    sheet.getRange(firstRow, 10, rowCount, 1).clearContent()
     return
   }
 
-  // One write for the whole block; a formula cell is written back as a formula.
-  const output = iValues.map((row, index) => [iFormulas[index][0] || row[0]])
-  iRange.setValues(output).setNumberFormat(DATE_FORMAT)
+  const values = sheet.getRange(firstRow, 10, rowCount, 1).getValues()
+
+  values.forEach(([value], index) => {
+    if (value !== "") {
+      sheet.getRange(firstRow + index, 8).setValue("DONE")
+    }
+  })
 }
 
 /**
